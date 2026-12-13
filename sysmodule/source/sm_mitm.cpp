@@ -102,7 +102,6 @@ Result HandleMitmQueryRequest(Handle query_session, bool (*should_mitm_cb)(const
         payload_size = parsed.meta.num_data_words * sizeof(u32);
     } else if (type == CmifCommandType_Request || type == CmifCommandType_RequestWithContext) {
         // Align data_words up to 16-byte boundary relative to TLS start
-        uintptr_t base = reinterpret_cast<uintptr_t>(tls);
         uintptr_t data_ptr = reinterpret_cast<uintptr_t>(parsed.data.data_words);
         uintptr_t aligned = (data_ptr + 15u) & ~static_cast<uintptr_t>(15u);
         size_t pad = aligned - data_ptr;

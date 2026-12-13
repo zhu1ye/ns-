@@ -18,9 +18,9 @@ SOURCES     := source
 INCLUDES    := source ../sysmodule/source libtesla/include
 OUT_SD      := ../dist/switch/.overlays
 
-APP_TITLE   := NX-Proxy
-APP_AUTHOR  := NX-Proxy Dev
-APP_VERSION := 1.0.0
+export APP_TITLE   := NX-Proxy
+export APP_AUTHOR  := NX-Proxy Dev
+export APP_VERSION := 1.0.0
 
 #---------------------------------------------------------------------------------
 # Compiler & linker flags
@@ -30,7 +30,7 @@ ARCH        := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 CFLAGS      := -g -Wall -O2 -ffunction-sections -fdata-sections \
                $(ARCH) -D__SWITCH__
 
-CXXFLAGS    := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++20
+CXXFLAGS    := $(CFLAGS) -fno-rtti -fno-exceptions -Wno-deprecated-declarations -std=gnu++20
 
 ASFLAGS     := -g $(ARCH)
 LDFLAGS     := -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map) -Wl,--gc-sections

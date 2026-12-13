@@ -17,10 +17,13 @@ jobs:
 
       - name: Build Atmosphère Sysmodule (exefs.nsp)
         run: |
+          export PATH="$DEVKITPRO/tools/bin:$PATH"
           make -C sysmodule -j$(nproc)
 
       - name: Fetch libtesla and Build Overlay (nx-proxy.ovl)
         run: |
+          export PATH="$DEVKITPRO/tools/bin:$PATH"
+          git clone --depth 1 https://github.com/masagrator/libtesla.git overlay/libtesla || \
           git clone --depth 1 https://github.com/WerWolv/libtesla.git overlay/libtesla
           make -C overlay -j$(nproc)
 
@@ -28,7 +31,11 @@ jobs:
         run: |
           mkdir -p dist/config/nx-proxy
           cp config/config.ini dist/config/nx-proxy/config.ini
-          cd dist && zip -r ../nx-proxy-sd-release.zip atmosphere switch config
+          if command -v zip >/dev/null 2>&1; then
+            (cd dist && zip -r ../nx-proxy-sd-release.zip atmosphere switch config)
+          else
+            python3 -c "import shutil; shutil.make_archive('nx-proxy-sd-release', 'zip', 'dist')"
+          fi
 
       - name: Upload SD Card Release Artifact
         uses: actions/upload-artifact@v4

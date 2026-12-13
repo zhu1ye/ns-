@@ -22,17 +22,18 @@ void __libnx_initheap(void) {
     fake_heap_end   = inner_heap + sizeof(inner_heap);
 }
 
-static const SocketInitConfig kSysmoduleSocketConfig = {
-    .tcp_tx_buf_size     = 0x4000,
-    .tcp_rx_buf_size     = 0x4000,
-    .tcp_tx_buf_max_size = 0x8000,
-    .tcp_rx_buf_max_size = 0x8000,
-    .udp_tx_buf_size     = 0x2400,
-    .udp_rx_buf_size     = 0xA500,
-    .sb_efficiency       = 2,
-    .num_bsd_sessions    = 2,
-    .bsd_service_type    = BsdServiceType_System, // Use bsd:s so our own sockets never recurse into bsd:u MITM!
-};
+static SocketInitConfig BuildSysmoduleSocketConfig(void) {
+    SocketInitConfig cfg = *socketGetDefaultInitConfig();
+    cfg.tcp_tx_buf_size     = 0x4000;
+    cfg.tcp_rx_buf_size     = 0x4000;
+    cfg.tcp_tx_buf_max_size = 0x8000;
+    cfg.tcp_rx_buf_max_size = 0x8000;
+    cfg.udp_tx_buf_size     = 0x2400;
+    cfg.udp_rx_buf_size     = 0xA500;
+    cfg.sb_efficiency       = 2;
+    cfg.bsd_service_type    = BsdServiceType_System; // Use bsd:s so our own sockets never recurse into bsd:u MITM!
+    return cfg;
+}
 
 void __appInit(void) {
     Result rc = smInitialize();
@@ -54,8 +55,9 @@ void __appInit(void) {
     if (R_FAILED(rc)) fatalThrow(rc);
 
     // Wait briefly for bsdsockets to finish booting during early boot2 startup
+    SocketInitConfig sock_cfg = BuildSysmoduleSocketConfig();
     for (int attempt = 0; attempt < 40; ++attempt) {
-        rc = socketInitialize(&kSysmoduleSocketConfig);
+        rc = socketInitialize(&sock_cfg);
         if (R_SUCCEEDED(rc)) break;
         svcSleepThread(250000000ULL); // 250 ms
     }

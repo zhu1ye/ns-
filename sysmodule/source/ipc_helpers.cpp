@@ -93,8 +93,9 @@ bool ParseIncomingTlsRequest(ParsedRequest& out) {
     }
 
     out.has_pid = parsed.meta.send_pid;
-    if (out.has_pid && parsed.data.pid) {
-        out.pid = *parsed.data.pid;
+    if (out.has_pid) {
+        // In Horizon OS HIPC wire format, PID (u64) immediately follows HipcHeader(8B) + HipcSpecialHeader(4B)
+        std::memcpy(&out.pid, tls + 12, sizeof(u64));
     }
 
     out.num_copy_handles = (parsed.meta.num_copy_handles <= 8) ? parsed.meta.num_copy_handles : 8;
@@ -127,9 +128,8 @@ bool ParseIncomingTlsRequest(ParsedRequest& out) {
     out.raw_recv_static_mode = rsm;
     if (rsm == HIPC_AUTO_RECV_STATIC) {
         out.num_recv_list = 1;
-    } else if (rsm > 2) {
-        out.num_recv_list = rsm - 2;
-        if (out.num_recv_list > 8) out.num_recv_list = 8;
+    } else if (rsm > 0) {
+        out.num_recv_list = (rsm <= 8) ? rsm : 8;
     }
     for (u32 i = 0; i < out.num_recv_list; ++i) {
         DecodeRecvListEntry(parsed.data.recv_list[i], out.recv_list[i], static_cast<u8>(i));
