@@ -145,24 +145,30 @@ Result HandleMitmQueryRequest(Handle query_session, bool (*should_mitm_cb)(const
     u8 out_raw[8] = {};
     size_t out_raw_size = 0;
 
-    if (cmd_id == kQueryCmdShouldMitm) {
+    if (cmd_id == kQueryCmdShouldMitm || (is_tipc && cmd_id == 0)) {
         bool do_mitm = false;
         if (payload_size >= sizeof(MitmProcessInfo) && should_mitm_cb) {
             MitmProcessInfo info{};
             std::memcpy(&info, payload, sizeof(info));
             do_mitm = should_mitm_cb(info);
-            LOG_VERBOSE("QRY", "ShouldMitm pid=%llu tid=%016llX -> %s",
-                        static_cast<unsigned long long>(info.process_id),
-                        static_cast<unsigned long long>(info.program_id),
-                        do_mitm ? "YES" : "NO");
+            if (do_mitm) {
+                LOG_INFO("QRY", "ShouldMitm pid=%llu tid=%016llX -> YES",
+                         static_cast<unsigned long long>(info.process_id),
+                         static_cast<unsigned long long>(info.program_id));
+            } else {
+                LOG_VERBOSE("QRY", "ShouldMitm pid=%llu tid=%016llX -> NO",
+                            static_cast<unsigned long long>(info.process_id),
+                            static_cast<unsigned long long>(info.program_id));
+            }
         }
         out_raw[0] = do_mitm ? 1 : 0;
         out_raw_size = 1;
-    } else if (cmd_id == kQueryCmdAssociatePidToMitm) {
+    } else if (cmd_id == kQueryCmdAssociatePidToMitm || (is_tipc && cmd_id == 1)) {
         // Acknowledge AssociatePidToMitm cleanly
         cmd_res = 0;
         out_raw_size = 0;
     } else {
+        LOG_INFO("QRY", "Unknown query cmd type=%u cmd_id=%u is_tipc=%d", type, cmd_id, is_tipc ? 1 : 0);
         cmd_res = MAKERESULT(Module_Libnx, LibnxError_NotFound);
     }
 

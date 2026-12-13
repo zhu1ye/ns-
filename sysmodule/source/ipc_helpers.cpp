@@ -1,4 +1,5 @@
 #include "ipc_helpers.hpp"
+#include "log.hpp"
 
 #include <cstring>
 
@@ -7,32 +8,15 @@ namespace nxproxy::ipc {
 namespace {
 
 inline void DecodeStaticDescriptor(const HipcStaticDescriptor& desc, BufferSlice& out) {
-    u32 w[2];
-    std::memcpy(w, &desc, sizeof(w));
-    u8  idx  = static_cast<u8>(w[0] & 0x3Fu);
-    u64 hi   = static_cast<u64>((w[0] >> 6) & 0x3Fu);
-    u64 mid  = static_cast<u64>((w[0] >> 12) & 0xFu);
-    u16 size = static_cast<u16>((w[0] >> 16) & 0xFFFFu);
-    u64 addr = static_cast<u64>(w[1]) | (mid << 32) | (hi << 36);
-
-    out.ptr  = reinterpret_cast<void*>(static_cast<uintptr_t>(addr));
-    out.size = size;
+    out.ptr  = const_cast<void*>(hipcGetStaticAddress(&desc));
+    out.size = desc.size;
     out.is_static_or_c = true;
-    out.slot_index = idx;
+    out.slot_index = static_cast<u8>(desc.index);
 }
 
 inline void DecodeBufferDescriptor(const HipcBufferDescriptor& desc, BufferSlice& out, u8 slot_idx) {
-    u32 w[3];
-    std::memcpy(w, &desc, sizeof(w));
-    u64 sz_hi   = static_cast<u64>((w[2] >> 24) & 0xFu);
-    u64 addr_md = static_cast<u64>((w[2] >> 28) & 0xFu);
-    u64 addr_hi = static_cast<u64>((w[2] >> 2) & 0x3FFFFFu);
-
-    u64 size = static_cast<u64>(w[0]) | (sz_hi << 32);
-    u64 addr = static_cast<u64>(w[1]) | (addr_md << 32) | (addr_hi << 36);
-
-    out.ptr  = reinterpret_cast<void*>(static_cast<uintptr_t>(addr));
-    out.size = static_cast<size_t>(size);
+    out.ptr  = hipcGetBufferAddress(&desc);
+    out.size = hipcGetBufferSize(&desc);
     out.is_static_or_c = false;
     out.slot_index = slot_idx;
 }

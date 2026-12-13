@@ -348,8 +348,8 @@ bool UdpAssociation::Open(u32 proxy_ip_be, u16 proxy_port, const ProxyProfile& p
 
     char ip_str[20];
     FormatIpv4Be(m_relay_ip_be, ip_str, sizeof(ip_str));
-    LOG_VERBOSE("S5UDP", "UDP ASSOCIATE active -> relay %s:%u (ctrl_fd=%d)",
-                ip_str, NetToHost16(m_relay_port_be), m_ctrl_fd);
+    LOG_INFO("S5UDP", "UDP ASSOCIATE active -> relay %s:%u (ctrl_fd=%d)",
+             ip_str, NetToHost16(m_relay_port_be), m_ctrl_fd);
     return true;
 }
 

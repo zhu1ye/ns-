@@ -27,13 +27,11 @@ public:
 
     bool IsConnected() const { return m_connected; }
 
-    bool GetStatus(nxproxy::ControlStatus& out) {
+    bool GetStatus(nxproxy::ControlStatus& out, Result* out_rc = nullptr) {
         if (!m_connected) return false;
         std::memset(&out, 0, sizeof(out));
-        Result rc = serviceDispatch(&m_srv, nxproxy::ControlCmd_GetStatus,
-            .buffer_attrs = { SfBufferAttr_HipcAutoSelect | SfBufferAttr_Out },
-            .buffers = { { &out, sizeof(out) } }
-        );
+        Result rc = serviceDispatchOut(&m_srv, nxproxy::ControlCmd_GetStatus, out);
+        if (out_rc) *out_rc = rc;
         return R_SUCCEEDED(rc);
     }
 
@@ -69,13 +67,9 @@ public:
 
     bool GetProfileSummary(u32 idx, nxproxy::ControlProfileSummary& out) {
         if (!m_connected) return false;
-        u32 ok = 0;
         std::memset(&out, 0, sizeof(out));
-        Result rc = serviceDispatchInOut(&m_srv, nxproxy::ControlCmd_GetProfileSummary, idx, ok,
-            .buffer_attrs = { SfBufferAttr_HipcAutoSelect | SfBufferAttr_Out },
-            .buffers = { { &out, sizeof(out) } }
-        );
-        return R_SUCCEEDED(rc) && ok != 0;
+        Result rc = serviceDispatchInOut(&m_srv, nxproxy::ControlCmd_GetProfileSummary, idx, out);
+        return R_SUCCEEDED(rc) && out.ok != 0;
     }
 
     s32 TestLatencyMs() {
@@ -118,21 +112,41 @@ public:
         }
 
         nxproxy::ControlStatus st{};
-        g_client.GetStatus(st);
+        Result status_rc = 0;
+        bool got_status = g_client.GetStatus(st, &status_rc);
 
         // Status & Live Stats Header
         list->addItem(new tsl::elm::CategoryHeader("Status & Telemetry"));
 
         m_status_item = new tsl::elm::ListItem("MITM State");
-        m_status_item->setValue(MitmStateToString(st.mitm_state));
+        if (got_status) {
+            m_status_item->setValue(MitmStateToString(st.mitm_state));
+        } else {
+            char err_buf[32];
+            std::snprintf(err_buf, sizeof(err_buf), "IPC err 0x%x", status_rc);
+            m_status_item->setValue(err_buf);
+        }
         list->addItem(m_status_item);
 
         m_stats_item = new tsl::elm::ListItem("UDP TX/RX");
-        m_stats_item->setValue("0 / 0");
+        {
+            char buf[48];
+            std::snprintf(buf, sizeof(buf), "%llu / %llu pkts",
+                          static_cast<unsigned long long>(st.udp_tx_packets),
+                          static_cast<unsigned long long>(st.udp_rx_packets));
+            m_stats_item->setValue(buf);
+        }
         list->addItem(m_stats_item);
 
         m_sessions_item = new tsl::elm::ListItem("TCP / UDP-NAT");
-        m_sessions_item->setValue("0 / 0");
+        {
+            char buf[48];
+            std::snprintf(buf, sizeof(buf), "%llu / %llu (err:%llu)",
+                          static_cast<unsigned long long>(st.tcp_connections),
+                          static_cast<unsigned long long>(st.udp_sessions_active),
+                          static_cast<unsigned long long>(st.errors));
+            m_sessions_item->setValue(buf);
+        }
         list->addItem(m_sessions_item);
 
         // Quick Controls
@@ -142,12 +156,14 @@ public:
         enable_toggle->setStateChangedListener([](bool state) {
             g_client.SetEnabled(state);
         });
+        m_enable_toggle = enable_toggle;
         list->addItem(enable_toggle);
 
         auto* udp_toggle = new tsl::elm::ToggleListItem("UDP Relay (Full-Cone)", st.udp_enabled != 0);
         udp_toggle->setStateChangedListener([](bool state) {
             g_client.SetUdpEnabled(state);
         });
+        m_udp_toggle = udp_toggle;
         list->addItem(udp_toggle);
 
         m_ping_item = new tsl::elm::ListItem("Test Active Proxy Ping");
@@ -252,6 +268,8 @@ private:
     void RefreshProfileMarkers() {
         nxproxy::ControlStatus st{};
         if (!g_client.GetStatus(st)) return;
+        if (m_enable_toggle) m_enable_toggle->setState(st.enabled != 0);
+        if (m_udp_toggle)    m_udp_toggle->setState(st.udp_enabled != 0);
         for (u32 i = 0; i < m_profile_count; ++i) {
             if (!m_profile_items[i]) continue;
             nxproxy::ControlProfileSummary sum{};
@@ -271,6 +289,8 @@ private:
     tsl::elm::ListItem* m_sessions_item = nullptr;
     tsl::elm::ListItem* m_ping_item     = nullptr;
     tsl::elm::ListItem* m_reload_item   = nullptr;
+    tsl::elm::ToggleListItem* m_enable_toggle = nullptr;
+    tsl::elm::ToggleListItem* m_udp_toggle    = nullptr;
     tsl::elm::ListItem* m_profile_items[nxproxy::kMaxProfiles] = {};
     nxproxy::ControlProfileSummary m_profiles[nxproxy::kMaxProfiles] = {};
     u32 m_profile_count = 0;

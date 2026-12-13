@@ -413,6 +413,7 @@ bool ConfigManager::GetProfileSummary(u32 index, ControlProfileSummary& out) con
     out.port      = p.port;
     out.protocol  = static_cast<u16>(p.type);
     out.ss_method = static_cast<u32>(p.ss_method);
+    out.ok        = 1;
     mutexUnlock(&m_mutex);
     return true;
 }

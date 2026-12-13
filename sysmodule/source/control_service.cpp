@@ -69,23 +69,13 @@ s32 MeasureActiveProxyLatencyMs() {
     return (ms < 1) ? 1 : ms;
 }
 
-void HandleControlRequest(const ipc::ParsedRequest& req, u8* staging_buf, size_t staging_cap) {
+void HandleControlRequest(const ipc::ParsedRequest& req) {
     auto& cfg = ConfigManager::Instance();
 
     switch (req.cmd_id) {
         case ControlCmd_GetStatus: {
             ControlStatus st = cfg.BuildStatus();
-            ipc::BufferSlice out_buf = req.GetAutoSelectOut(0);
-            ipc::OutStaticSlot slot{};
-            u32 static_cnt = 0;
-            if (!out_buf.is_static_or_c && out_buf.ptr && out_buf.size >= sizeof(st)) {
-                std::memcpy(out_buf.ptr, &st, sizeof(st));
-            } else if (out_buf.is_static_or_c && sizeof(st) <= staging_cap) {
-                std::memcpy(staging_buf, &st, sizeof(st));
-                slot = ipc::OutStaticSlot{ staging_buf, sizeof(st), out_buf.slot_index };
-                static_cnt = 1;
-            }
-            ipc::WriteCmifReplyToTls(0, nullptr, 0, &slot, static_cnt);
+            ipc::WriteCmifReplyToTls(0, &st, sizeof(st));
             return;
         }
         case ControlCmd_SetEnabled: {
@@ -118,18 +108,8 @@ void HandleControlRequest(const ipc::ParsedRequest& req, u8* staging_buf, size_t
             u32 idx = 0;
             if (req.raw_size >= 4) std::memcpy(&idx, req.raw_data, 4);
             ControlProfileSummary sum{};
-            u32 ok = cfg.GetProfileSummary(idx, sum) ? 1u : 0u;
-            ipc::BufferSlice out_buf = req.GetAutoSelectOut(0);
-            ipc::OutStaticSlot slot{};
-            u32 static_cnt = 0;
-            if (!out_buf.is_static_or_c && out_buf.ptr && out_buf.size >= sizeof(sum)) {
-                std::memcpy(out_buf.ptr, &sum, sizeof(sum));
-            } else if (out_buf.is_static_or_c && sizeof(sum) <= staging_cap) {
-                std::memcpy(staging_buf, &sum, sizeof(sum));
-                slot = ipc::OutStaticSlot{ staging_buf, sizeof(sum), out_buf.slot_index };
-                static_cnt = 1;
-            }
-            ipc::WriteCmifReplyToTls(0, &ok, sizeof(ok), &slot, static_cnt);
+            cfg.GetProfileSummary(idx, sum);
+            ipc::WriteCmifReplyToTls(0, &sum, sizeof(sum));
             return;
         }
         case ControlCmd_TestProxyLatency: {
@@ -145,7 +125,6 @@ void HandleControlRequest(const ipc::ParsedRequest& req, u8* staging_buf, size_t
 
 void ControlThreadEntry(void* /*arg*/) {
     alignas(16) u8 ptr_buf[0x400]{};
-    alignas(16) u8 staging[0x400]{};
 
     Handle handles[1 + kMaxCtrlClients];
     handles[0] = g_ctrl_port;
@@ -192,7 +171,7 @@ void ControlThreadEntry(void* /*arg*/) {
         if (req.is_cmif_control) {
             ipc::HandleCmifControlInTls(req);
         } else if (req.is_cmif_request) {
-            HandleControlRequest(req, staging, sizeof(staging));
+            HandleControlRequest(req);
         } else {
             ipc::WriteCmifReplyToTls(MAKERESULT(Module_Libnx, LibnxError_BadInput), nullptr, 0);
         }

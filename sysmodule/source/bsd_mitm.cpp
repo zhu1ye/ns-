@@ -108,9 +108,9 @@ public:
     }
 
     void RunLoop() {
-        LOG_VERBOSE("MITM", "Session start pid=%llu tid=%016llX",
-                    static_cast<unsigned long long>(m_info.process_id),
-                    static_cast<unsigned long long>(m_info.program_id));
+        LOG_INFO("MITM", "Session start pid=%llu tid=%016llX",
+                 static_cast<unsigned long long>(m_info.process_id),
+                 static_cast<unsigned long long>(m_info.program_id));
 
         while (true) {
             // Always load server-side pointer buffer into TLS before receiving any client message
@@ -1030,10 +1030,13 @@ void ManagerThreadEntry(void* /*arg*/) {
             }
         } else if (idx == 1) {
             // Atmosphère sm: querying ShouldMitm / AssociatePidToMitm on qry_h
+            std::memset(armGetTls(), 0, 0x20);
             s32 dummy = 0;
             Result recv_rc = svcReplyAndReceive(&dummy, &g_mitm_query_session, 1, INVALID_HANDLE, 0);
             if (R_SUCCEEDED(recv_rc)) {
                 HandleMitmQueryRequest(g_mitm_query_session, ShouldMitmCallback);
+            } else if (recv_rc != KERNELRESULT(TimedOut)) {
+                LOG_INFO("MITM", "Query recv failed: 0x%x", recv_rc);
             }
         }
     }

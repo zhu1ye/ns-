@@ -81,7 +81,8 @@ struct RuntimeStats {
     std::atomic<u32> mitm_state{static_cast<u32>(MitmState::Starting)};
 };
 
-// Wire-shared status payload for IPC control service ("nxproxy") & Tesla Overlay
+// Wire-shared inline status payload for IPC control service ("nxproxy") & Tesla Overlay
+// Kept <= 160 bytes so it fits safely inside Horizon OS 256-byte TLS without buffer descriptors
 struct ControlStatus {
     u32 enabled;
     u32 mitm_state;
@@ -96,19 +97,24 @@ struct ControlStatus {
     u64 tcp_tx_bytes;
     u64 tcp_rx_bytes;
     u64 errors;
-    char active_profile_name[32];
-    char active_host[64];
+    char active_profile_name[24];
+    char active_host[40];
     u16 active_port;
     u16 active_protocol;
+    u32 reserved;
 };
+static_assert(sizeof(ControlStatus) <= 176, "ControlStatus must fit inline in CMIF TLS");
 
 struct ControlProfileSummary {
-    char name[32];
-    char host[64];
+    char name[24];
+    char host[40];
     u16 port;
     u16 protocol; // 0 = SOCKS5, 1 = SS
     u32 ss_method;
+    u32 ok;
+    u32 reserved;
 };
+static_assert(sizeof(ControlProfileSummary) <= 176, "ControlProfileSummary must fit inline in CMIF TLS");
 
 class ConfigManager {
 public:
