@@ -1,0 +1,37 @@
+name: Build NX-Proxy (Switch Sysmodule + Tesla Overlay)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkita64:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Atmosphère Sysmodule (exefs.nsp)
+        run: |
+          make -C sysmodule -j$(nproc)
+
+      - name: Fetch libtesla and Build Overlay (nx-proxy.ovl)
+        run: |
+          git clone --depth 1 https://github.com/WerWolv/libtesla.git overlay/libtesla
+          make -C overlay -j$(nproc)
+
+      - name: Assemble Ready-to-Drop SD Card Package
+        run: |
+          mkdir -p dist/config/nx-proxy
+          cp config/config.ini dist/config/nx-proxy/config.ini
+          cd dist && zip -r ../nx-proxy-sd-release.zip atmosphere switch config
+
+      - name: Upload SD Card Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nx-proxy-sd-release
+          path: nx-proxy-sd-release.zip

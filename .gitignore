@@ -1,0 +1,23 @@
+# Build outputs
+sysmodule/build/
+sysmodule/*.elf
+sysmodule/*.map
+overlay/build/
+overlay/libtesla/
+overlay/*.elf
+overlay/*.nro
+overlay/*.nacp
+overlay/*.map
+dist/
+*.zip
+
+# Private user credentials / generated configs (NEVER push to GitHub)
+personal-config/
+*.local.ini
+
+# Python / OS / Editor artifacts
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.log
