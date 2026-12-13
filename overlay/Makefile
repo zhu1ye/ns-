@@ -71,8 +71,9 @@ $(BUILD):
 
 package: $(BUILD)
 	@mkdir -p $(OUT_SD)
-	@cp $(TARGET).nro $(OUT_SD)/$(TARGET).ovl
-	@echo "Built overlay -> $(OUT_SD)/$(TARGET).ovl"
+	@nacptool --create "$(APP_TITLE)" "$(APP_AUTHOR)" "$(APP_VERSION)" $(TARGET).nacp
+	@elf2nro $(TARGET).elf $(OUT_SD)/$(TARGET).ovl --nacp=$(TARGET).nacp
+	@echo "Built overlay with NACP -> $(OUT_SD)/$(TARGET).ovl"
 
 clean:
 	@echo clean ...

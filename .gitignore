@@ -13,6 +13,7 @@ dist/
 
 # Private user credentials / generated configs (NEVER push to GitHub)
 personal-config/
+sd-card-ready/
 *.local.ini
 
 # Python / OS / Editor artifacts
