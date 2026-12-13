@@ -23,7 +23,6 @@ jobs:
       - name: Fetch libtesla and Build Overlay (nx-proxy.ovl)
         run: |
           export PATH="$DEVKITPRO/tools/bin:$PATH"
-          git clone --depth 1 https://github.com/masagrator/libtesla.git overlay/libtesla || \
           git clone --depth 1 https://github.com/WerWolv/libtesla.git overlay/libtesla
           make -C overlay -j$(nproc)
 

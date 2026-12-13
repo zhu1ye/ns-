@@ -123,13 +123,16 @@ public:
         // Status & Live Stats Header
         list->addItem(new tsl::elm::CategoryHeader("Status & Telemetry"));
 
-        m_status_item = new tsl::elm::ListItem("MITM State", MitmStateToString(st.mitm_state));
+        m_status_item = new tsl::elm::ListItem("MITM State");
+        m_status_item->setValue(MitmStateToString(st.mitm_state));
         list->addItem(m_status_item);
 
-        m_stats_item = new tsl::elm::ListItem("UDP TX/RX", "0 / 0");
+        m_stats_item = new tsl::elm::ListItem("UDP TX/RX");
+        m_stats_item->setValue("0 / 0");
         list->addItem(m_stats_item);
 
-        m_sessions_item = new tsl::elm::ListItem("TCP / UDP-NAT", "0 / 0");
+        m_sessions_item = new tsl::elm::ListItem("TCP / UDP-NAT");
+        m_sessions_item->setValue("0 / 0");
         list->addItem(m_sessions_item);
 
         // Quick Controls
@@ -147,7 +150,8 @@ public:
         });
         list->addItem(udp_toggle);
 
-        m_ping_item = new tsl::elm::ListItem("Test Active Proxy Ping", "Press A");
+        m_ping_item = new tsl::elm::ListItem("Test Active Proxy Ping");
+        m_ping_item->setValue("Press A");
         m_ping_item->setClickListener([this](u64 keys) {
             if (keys & HidNpadButton_A) {
                 s32 ms = g_client.TestLatencyMs();
@@ -195,7 +199,8 @@ public:
                           sum.host, sum.port,
                           (i == st.active_profile_index) ? " *" : "");
 
-            auto* item = new tsl::elm::ListItem(label, val);
+            auto* item = new tsl::elm::ListItem(label);
+            item->setValue(val);
             u32 slot_idx = m_profile_count;
             item->setClickListener([this, i, slot_idx](u64 keys) {
                 if (keys & HidNpadButton_A) {
